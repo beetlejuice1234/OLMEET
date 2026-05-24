@@ -1,59 +1,65 @@
 import * as THREE from 'three';
 
-// Procedural Builders for highly detailed custom objects
-
-export const buildPoolTable = () => {
+export const buildPoolTable = (w: number, d: number) => {
   const group = new THREE.Group();
-  const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.8 });
-  const feltMaterial = new THREE.MeshStandardMaterial({ color: 0x008000, roughness: 0.9 });
-  const pocketMaterial = new THREE.MeshStandardMaterial({ color: 0x111111 });
+  const woodMaterial = new THREE.MeshStandardMaterial({ color: 0x4a3018, roughness: 0.8 });
+  const feltMaterial = new THREE.MeshStandardMaterial({ color: 0x1a8c27, roughness: 0.9 });
+  const pocketMaterial = new THREE.MeshStandardMaterial({ color: 0x050505 });
+  const metalMaterial = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.8, roughness: 0.2 });
 
   // Base
-  const base = new THREE.Mesh(new THREE.BoxGeometry(4, 0.5, 6), woodMaterial);
-  base.position.y = 1.25;
+  const base = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), woodMaterial);
+  base.position.y = 1.3;
   base.castShadow = true;
   base.receiveShadow = true;
   group.add(base);
 
-  // Legs
-  const legGeometry = new THREE.CylinderGeometry(0.2, 0.15, 1, 8);
+  // Legs (4 corners)
+  const legR = 0.2;
+  const legH = 1.1;
+  const legGeometry = new THREE.CylinderGeometry(legR, legR*0.8, legH, 16);
   const legPositions = [
-    [-1.8, 0.5, -2.8], [1.8, 0.5, -2.8],
-    [-1.8, 0.5, 2.8], [1.8, 0.5, 2.8]
+    [-w/2 + 0.4, legH/2, -d/2 + 0.4],
+    [w/2 - 0.4, legH/2, -d/2 + 0.4],
+    [-w/2 + 0.4, legH/2, d/2 - 0.4],
+    [w/2 - 0.4, legH/2, d/2 - 0.4]
   ];
   legPositions.forEach(pos => {
-    const leg = new THREE.Mesh(legGeometry, woodMaterial);
+    const leg = new THREE.Mesh(legGeometry, metalMaterial);
     leg.position.set(pos[0], pos[1], pos[2]);
     leg.castShadow = true;
     group.add(leg);
   });
 
   // Felt Top
-  const top = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.1, 5.6), feltMaterial);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w - 0.4, 0.1, d - 0.4), feltMaterial);
   top.position.y = 1.55;
   top.receiveShadow = true;
   group.add(top);
 
   // Bumpers (Edges)
-  const bumperGeometries = [
-    { w: 4, d: 0.2, x: 0, z: 2.9 },
-    { w: 4, d: 0.2, x: 0, z: -2.9 },
-    { w: 0.2, d: 5.6, x: 1.9, z: 0 },
-    { w: 0.2, d: 5.6, x: -1.9, z: 0 },
+  const bumperThickness = 0.3;
+  const bumperH = 0.2;
+  const bumpers = [
+    { bw: w, bd: bumperThickness, x: 0, z: d/2 - bumperThickness/2 },
+    { bw: w, bd: bumperThickness, x: 0, z: -d/2 + bumperThickness/2 },
+    { bw: bumperThickness, bd: d - bumperThickness*2, x: w/2 - bumperThickness/2, z: 0 },
+    { bw: bumperThickness, bd: d - bumperThickness*2, x: -w/2 + bumperThickness/2, z: 0 },
   ];
-  bumperGeometries.forEach(b => {
-    const bumper = new THREE.Mesh(new THREE.BoxGeometry(b.w, 0.2, b.d), woodMaterial);
+  bumpers.forEach(b => {
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(b.bw, bumperH, b.bd), woodMaterial);
     bumper.position.set(b.x, 1.6, b.z);
     bumper.castShadow = true;
     group.add(bumper);
   });
 
   // Pockets
-  const pocketGeom = new THREE.CylinderGeometry(0.15, 0.15, 0.11, 16);
+  const pRad = 0.18;
+  const pocketGeom = new THREE.CylinderGeometry(pRad, pRad, 0.11, 16);
   const pocketPositions = [
-    [-1.8, 1.6, -2.8], [1.8, 1.6, -2.8],
-    [-1.9, 1.6, 0], [1.9, 1.6, 0],
-    [-1.8, 1.6, 2.8], [1.8, 1.6, 2.8]
+    [-w/2 + 0.3, 1.6, -d/2 + 0.3], [w/2 - 0.3, 1.6, -d/2 + 0.3],
+    [-w/2 + 0.3, 1.6, 0], [w/2 - 0.3, 1.6, 0],
+    [-w/2 + 0.3, 1.6, d/2 - 0.3], [w/2 - 0.3, 1.6, d/2 - 0.3]
   ];
   pocketPositions.forEach(pos => {
     const pocket = new THREE.Mesh(pocketGeom, pocketMaterial);
@@ -61,52 +67,83 @@ export const buildPoolTable = () => {
     group.add(pocket);
   });
 
+  // Pool Balls
+  const ballGeo = new THREE.SphereGeometry(0.08, 16, 16);
+  const colors = [0xff0000, 0x0000ff, 0xffff00, 0xff8800, 0xffffff, 0x000000];
+  for (let i=0; i<8; i++) {
+    const ball = new THREE.Mesh(ballGeo, new THREE.MeshStandardMaterial({ color: colors[i%colors.length], roughness: 0.2 }));
+    ball.position.set((Math.random() - 0.5) * (w-1), 1.65, (Math.random() - 0.5) * (d-1));
+    ball.castShadow = true;
+    group.add(ball);
+  }
+
   return group;
 };
 
-export const buildTV = () => {
+export const buildTV = (w: number, d: number, isPremium: boolean = false) => {
   const group = new THREE.Group();
+  const isWide = w > d;
   
-  // Bezel
+  const bezelThick = 0.15;
+  const tvW = isWide ? w : bezelThick;
+  const tvD = isWide ? bezelThick : d;
+  const tvH = isWide ? w * 0.56 : d * 0.56; // 16:9 aspect ratio roughly
+
   const bezel = new THREE.Mesh(
-    new THREE.BoxGeometry(0.2, 3, 5),
-    new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3, metalness: 0.8 })
+    new THREE.BoxGeometry(tvW, tvH, tvD),
+    new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.2, metalness: 0.9 })
   );
-  bezel.position.y = 2;
+  bezel.position.y = 2.5;
   bezel.castShadow = true;
   group.add(bezel);
 
-  // Screen
+  const screenW = isWide ? tvW - 0.1 : 0.16;
+  const screenD = isWide ? 0.16 : tvD - 0.1;
+  const screenColor = isPremium ? 0x0a192f : 0x1a365d; // Premium gets a sleeker dark blue
+  
   const screen = new THREE.Mesh(
-    new THREE.BoxGeometry(0.22, 2.8, 4.8),
-    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x1a365d, emissiveIntensity: 0.4 })
+    new THREE.BoxGeometry(screenW, tvH - 0.1, screenD),
+    new THREE.MeshStandardMaterial({ color: 0x000000, emissive: screenColor, emissiveIntensity: isPremium ? 0.8 : 0.5 })
   );
-  screen.position.set(0.01, 2, 0); // Slightly protrude
+  screen.position.set(0, 2.5, 0);
   group.add(screen);
 
   return group;
 };
 
-export const buildACUnit = () => {
+export const buildACUnit = (w: number, d: number) => {
   const group = new THREE.Group();
-  const caseMaterial = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.2 });
+  const isWide = w > d;
+  const acW = isWide ? w : 0.6;
+  const acD = isWide ? 0.6 : d;
+
+  const caseMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
   const ventMaterial = new THREE.MeshStandardMaterial({ color: 0x222222 });
 
-  const mainBox = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1, 3), caseMaterial);
-  mainBox.position.y = 3;
+  const mainBox = new THREE.Mesh(new THREE.BoxGeometry(acW, 0.8, acD), caseMaterial);
+  mainBox.position.y = 3.5;
   mainBox.castShadow = true;
   group.add(mainBox);
 
-  const vent = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.2, 2.5), ventMaterial);
-  vent.position.set(0.01, 2.7, 0);
+  // Vents
+  const ventW = isWide ? acW * 0.8 : 0.65;
+  const ventD = isWide ? 0.65 : acD * 0.8;
+  const vent = new THREE.Mesh(new THREE.BoxGeometry(ventW, 0.2, ventD), ventMaterial);
+  vent.position.set(0, 3.2, 0);
   group.add(vent);
 
+  // LED Indicator
   const led = new THREE.Mesh(
-    new THREE.SphereGeometry(0.05, 8, 8),
-    new THREE.MeshStandardMaterial({ color: 0x00ff00, emissive: 0x00ff00, emissiveIntensity: 1 })
+    new THREE.SphereGeometry(0.04, 8, 8),
+    new THREE.MeshStandardMaterial({ color: 0x00ffaa, emissive: 0x00ffaa, emissiveIntensity: 1 })
   );
-  led.position.set(0.26, 3, 1.2);
+  if (isWide) {
+    led.position.set(acW/2 - 0.2, 3.5, acD/2);
+  } else {
+    led.position.set(acW/2, 3.5, acD/2 - 0.2);
+  }
   group.add(led);
 
   return group;
 };
+
