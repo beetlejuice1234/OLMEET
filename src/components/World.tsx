@@ -39,6 +39,7 @@ export const World: React.FC = () => {
         name="Me" 
         isLocal 
         stream={localStream}
+        localZone={localZone}
       />
       {players.map((p) => (
         <Player 

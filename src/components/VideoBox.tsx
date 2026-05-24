@@ -8,9 +8,10 @@ interface VideoBoxProps {
   cssScene: THREE.Scene;
   position: { x: number, y: number, z: number };
   localZone?: Zone;
+  isLocal?: boolean;
 }
 
-export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, localZone }) => {
+export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, localZone, isLocal }) => {
   const cssObjectRef = useRef<CSS3DObject | null>(null);
   const remoteZone = useZones(position);
 
@@ -115,7 +116,7 @@ export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, 
     const eitherInPrivate = localZone?.type === 'private' || remoteZone?.type === 'private';
     const eitherInGlass = localZone?.type === 'glass' || remoteZone?.type === 'glass';
 
-    if (inSameZone) {
+    if (isLocal || inSameZone) {
       video.style.filter = 'none';
       cssObjectRef.current.element.style.opacity = '1';
       cssObjectRef.current.element.style.visibility = 'visible';

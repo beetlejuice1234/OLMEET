@@ -151,6 +151,7 @@ export const Player: React.FC<PlayerProps> = ({
       cssScene={cssScene} 
       position={position} 
       localZone={localZone}
+      isLocal={isLocal}
     />
   );
 };
