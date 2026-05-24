@@ -12,7 +12,7 @@ export const useSocket = (roomId: string, name: string, onPlayerJoined?: (id: st
 
     socket.on('connect', () => {
       setSocketId(socket.id);
-      socket.emit('join', { roomId, name, position: { x: 0, y: 0, z: 0 } });
+      socket.emit('join', { roomId, name, position: { x: 0, y: 0, z: 0 }, isSmoking: false });
     });
 
     socket.on('currentPlayers', (serverPlayers) => {
@@ -28,6 +28,10 @@ export const useSocket = (roomId: string, name: string, onPlayerJoined?: (id: st
       setPlayers((prev) => prev.map(p => p.id === data.id ? { ...p, position: data.position } : p));
     });
 
+    socket.on('playerSmoking', (data) => {
+      setPlayers((prev) => prev.map(p => p.id === data.id ? { ...p, isSmoking: data.isSmoking } : p));
+    });
+
     socket.on('playerLeft', (id) => {
       setPlayers((prev) => prev.filter(p => p.id !== id));
     });
@@ -41,5 +45,9 @@ export const useSocket = (roomId: string, name: string, onPlayerJoined?: (id: st
     socketRef.current?.emit('move', { position });
   };
 
-  return { players, emitMove, socketId };
+  const emitSmoke = (isSmoking: boolean) => {
+    socketRef.current?.emit('toggleSmoke', isSmoking);
+  };
+
+  return { players, emitMove, emitSmoke, socketId };
 };

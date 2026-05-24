@@ -11,6 +11,7 @@ interface PlayerProps {
   cssScene: THREE.Scene;
   stream: MediaStream | null;
   localZone?: Zone;
+  isSmoking?: boolean;
 }
 
 // Shared AudioContext
@@ -23,7 +24,8 @@ export const Player: React.FC<PlayerProps> = ({
   scene, 
   cssScene, 
   stream,
-  localZone
+  localZone,
+  isSmoking
 }) => {
   const meshRef = useRef<THREE.Mesh | null>(null);
   const pannerRef = useRef<PannerNode | null>(null);
@@ -152,6 +154,7 @@ export const Player: React.FC<PlayerProps> = ({
       position={position} 
       localZone={localZone}
       isLocal={isLocal}
+      isSmoking={isSmoking}
     />
   );
 };

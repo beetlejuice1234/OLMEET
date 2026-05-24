@@ -9,9 +9,10 @@ interface VideoBoxProps {
   position: { x: number, y: number, z: number };
   localZone?: Zone;
   isLocal?: boolean;
+  isSmoking?: boolean;
 }
 
-export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, localZone, isLocal }) => {
+export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, localZone, isLocal, isSmoking }) => {
   const cssObjectRef = useRef<CSS3DObject | null>(null);
   const remoteZone = useZones(position);
 
@@ -74,8 +75,19 @@ export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, 
       filter: 'blur(12px)',
     });
 
+    const smokeContainer = document.createElement('div');
+    smokeContainer.className = 'smoke-container';
+    smokeContainer.style.display = 'none';
+    
+    for (let i = 1; i <= 3; i++) {
+      const particle = document.createElement('div');
+      particle.className = `smoke-particle s${i}`;
+      smokeContainer.appendChild(particle);
+    }
+
     container.appendChild(video);
     container.appendChild(glow);
+    container.appendChild(smokeContainer);
 
     const cssObject = new CSS3DObject(container);
     cssObject.scale.set(0.01, 0.01, 0.01);
@@ -105,6 +117,14 @@ export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, 
       video.srcObject = stream;
     }
   }, [stream]);
+
+  useEffect(() => {
+    if (!cssObjectRef.current) return;
+    const smokeContainer = cssObjectRef.current.element.querySelector('.smoke-container') as HTMLElement;
+    if (smokeContainer) {
+      smokeContainer.style.display = isSmoking ? 'block' : 'none';
+    }
+  }, [isSmoking]);
 
   // Handle Zone-based Visual Isolation
   useEffect(() => {

@@ -28,10 +28,10 @@ io.on('connection', (socket) => {
   console.log('user connected:', socket.id);
 
   socket.on('join', (data) => {
-    const { roomId, name, position } = data;
+    const { roomId, name, position, isSmoking } = data;
     socket.join(roomId);
     
-    players[socket.id] = { id: socket.id, roomId, name, position };
+    players[socket.id] = { id: socket.id, roomId, name, position, isSmoking: isSmoking || false };
     
     // Send existing players in the room to the new user
     const roomPlayers = Object.values(players).filter(p => p.roomId === roomId && p.id !== socket.id);
@@ -47,6 +47,16 @@ io.on('connection', (socket) => {
       socket.to(players[socket.id].roomId).emit('playerMoved', {
         id: socket.id,
         position: data.position
+      });
+    }
+  });
+
+  socket.on('toggleSmoke', (isSmoking) => {
+    if (players[socket.id]) {
+      players[socket.id].isSmoking = isSmoking;
+      socket.to(players[socket.id].roomId).emit('playerSmoking', {
+        id: socket.id,
+        isSmoking
       });
     }
   });
