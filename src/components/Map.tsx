@@ -1,287 +1,94 @@
-import React, { useEffect } from 'react';
-import * as THREE from 'three';
+import React from 'react';
 import mapData from '../data/map.json';
-import { loadModel } from '../utils/AssetLoader';
-import { buildPoolTable, buildTV, buildACUnit } from '../utils/Builders';
+import { TILE_SIZE } from './World';
 
 interface MapProps {
-  scene: THREE.Scene;
   unlockedDoors: string[];
 }
 
-const MODEL_URLS: Record<string, string> = {
-  sofa: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/sofa/model.gltf',
-  desk: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/desk/model.gltf',
-  chair: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/chair-wood/model.gltf',
-  tree: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/tree-beech/model.gltf',
-  car: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/car-suv/model.gltf',
-  plant: 'https://vazxmixjsiawhamofees.supabase.co/storage/v1/object/public/models/plant/model.gltf',
-};
+export const Map: React.FC<MapProps> = ({ unlockedDoors }) => {
+  return (
+    <>
+      {/* Base Grid Background */}
+      <div className="absolute inset-0 pointer-events-none" style={{
+        backgroundImage: 'linear-gradient(#333 1px, transparent 1px), linear-gradient(90deg, #333 1px, transparent 1px)',
+        backgroundSize: `${TILE_SIZE}px ${TILE_SIZE}px`,
+        width: '4000px', height: '4000px', left: '-2000px', top: '-2000px',
+        opacity: 0.1
+      }} />
 
-export const Map: React.FC<MapProps> = ({ scene, unlockedDoors }) => {
-  useEffect(() => {
-    const meshes: THREE.Object3D[] = [];
+      {/* Floors */}
+      {/* Grass */}
+      <div className="absolute bg-[#2d4c1e] shadow-inner" style={{ left: -30 * TILE_SIZE, top: 21 * TILE_SIZE, width: 80 * TILE_SIZE, height: 40 * TILE_SIZE }} /> 
+      {/* Road */}
+      <div className="absolute bg-[#222]" style={{ left: -30 * TILE_SIZE, top: 24 * TILE_SIZE, width: 80 * TILE_SIZE, height: 10 * TILE_SIZE }} /> 
+      <div className="absolute bg-[#ddaa00]" style={{ left: -30 * TILE_SIZE, top: 28.9 * TILE_SIZE, width: 80 * TILE_SIZE, height: 0.2 * TILE_SIZE }} />
+      {/* Sidewalk */}
+      <div className="absolute bg-[#666]" style={{ left: -30 * TILE_SIZE, top: 20 * TILE_SIZE, width: 80 * TILE_SIZE, height: 4 * TILE_SIZE }} /> 
+      
+      {/* Office Base */}
+      <div className="absolute bg-[#999]" style={{ left: -15 * TILE_SIZE, top: 0 * TILE_SIZE, width: 40 * TILE_SIZE, height: 20 * TILE_SIZE }} /> 
+      {/* Lounge */}
+      <div className="absolute bg-[#8b5a2b]" style={{ left: -14 * TILE_SIZE, top: 1 * TILE_SIZE, width: 12 * TILE_SIZE, height: 19 * TILE_SIZE }} /> 
+      {/* Glass Room */}
+      <div className="absolute bg-[#224466]" style={{ left: 11 * TILE_SIZE, top: 1 * TILE_SIZE, width: 14 * TILE_SIZE, height: 9 * TILE_SIZE }} /> 
+      {/* Private Room */}
+      <div className="absolute bg-[#442222]" style={{ left: 11 * TILE_SIZE, top: 11 * TILE_SIZE, width: 14 * TILE_SIZE, height: 9 * TILE_SIZE }} /> 
 
-    // --- 1. Floors ---
-    // Outside Grass (x: -30 to 30, z: 21 to 50)
-    const grassGeo = new THREE.PlaneGeometry(80, 40);
-    const grassMat = new THREE.MeshStandardMaterial({ color: 0x2d4c1e, roughness: 1 });
-    const grass = new THREE.Mesh(grassGeo, grassMat);
-    grass.rotation.x = -Math.PI / 2;
-    grass.position.set(0, 0, 35);
-    grass.receiveShadow = true;
-    scene.add(grass);
-    meshes.push(grass);
+      {/* Walls */}
+      {mapData.walls.map((wall, i) => {
+        if ((wall as any).isDoor && unlockedDoors.includes((wall as any).doorId)) return null;
+        const isGlass = wall.color === '#88ccff';
+        return (
+          <div key={`wall-${i}`} className="absolute rounded-sm" style={{
+            left: wall.x * TILE_SIZE,
+            top: wall.z * TILE_SIZE,
+            width: wall.w * TILE_SIZE,
+            height: wall.h * TILE_SIZE,
+            backgroundColor: wall.color || '#555',
+            opacity: isGlass ? 0.4 : 1,
+            boxShadow: isGlass ? 'none' : '2px 2px 15px rgba(0,0,0,0.5)',
+            zIndex: 10
+          }} />
+        )
+      })}
 
-    // Road (z: 24 to 34)
-    const roadGeo = new THREE.PlaneGeometry(80, 10);
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.9 });
-    const road = new THREE.Mesh(roadGeo, roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.position.set(0, 0.01, 29);
-    road.receiveShadow = true;
-    scene.add(road);
-    meshes.push(road);
-
-    // Road Line (Yellow dashed equivalent)
-    const lineGeo = new THREE.PlaneGeometry(80, 0.2);
-    const lineMat = new THREE.MeshStandardMaterial({ color: 0xddaa00 });
-    const line = new THREE.Mesh(lineGeo, lineMat);
-    line.rotation.x = -Math.PI / 2;
-    line.position.set(0, 0.02, 29);
-    scene.add(line);
-    meshes.push(line);
-
-    // Sidewalk (z: 20 to 24)
-    const walkGeo = new THREE.PlaneGeometry(80, 4);
-    const walkMat = new THREE.MeshStandardMaterial({ color: 0x888888, roughness: 0.8 });
-    const walk = new THREE.Mesh(walkGeo, walkMat);
-    walk.rotation.x = -Math.PI / 2;
-    walk.position.set(0, 0.03, 22);
-    walk.receiveShadow = true;
-    scene.add(walk);
-    meshes.push(walk);
-
-    // Lounge Carpet (x: -19 to -1, z: -9 to 20)
-    const loungeFloorGeo = new THREE.PlaneGeometry(18, 29);
-    const loungeFloorMat = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
-    const loungeFloor = new THREE.Mesh(loungeFloorGeo, loungeFloorMat);
-    loungeFloor.rotation.x = -Math.PI / 2;
-    loungeFloor.position.set(-10, 0.02, 5.5);
-    loungeFloor.receiveShadow = true;
-    scene.add(loungeFloor);
-    meshes.push(loungeFloor);
-
-    // Hallway Concrete (x: -1 to 5, z: -9 to 20)
-    const hallFloorGeo = new THREE.PlaneGeometry(6, 29);
-    const hallFloorMat = new THREE.MeshStandardMaterial({ color: 0xaaaaaa });
-    const hallFloor = new THREE.Mesh(hallFloorGeo, hallFloorMat);
-    hallFloor.rotation.x = -Math.PI / 2;
-    hallFloor.position.set(2, 0.01, 5.5);
-    hallFloor.receiveShadow = true;
-    scene.add(hallFloor);
-    meshes.push(hallFloor);
-
-    // Glass Room Carpet (x: 5 to 29, z: 6 to 20)
-    const confFloorGeo = new THREE.PlaneGeometry(24, 14);
-    const confFloorMat = new THREE.MeshStandardMaterial({ color: 0x224466 });
-    const confFloor = new THREE.Mesh(confFloorGeo, confFloorMat);
-    confFloor.rotation.x = -Math.PI / 2;
-    confFloor.position.set(17, 0.02, 13);
-    confFloor.receiveShadow = true;
-    scene.add(confFloor);
-    meshes.push(confFloor);
-
-    // Private Room Carpet (x: 5 to 29, z: -9 to 5)
-    const privFloorGeo = new THREE.PlaneGeometry(24, 14);
-    const privFloorMat = new THREE.MeshStandardMaterial({ color: 0x442222 });
-    const privFloor = new THREE.Mesh(privFloorGeo, privFloorMat);
-    privFloor.rotation.x = -Math.PI / 2;
-    privFloor.position.set(17, 0.02, -2);
-    privFloor.receiveShadow = true;
-    scene.add(privFloor);
-    meshes.push(privFloor);
-
-    // --- 2. Walls ---
-    mapData.walls.forEach((wall) => {
-      if ((wall as any).isDoor && unlockedDoors.includes((wall as any).doorId)) {
-        return; // Skip rendering unlocked doors
-      }
-
-      const wallGeometry = new THREE.BoxGeometry(wall.w, 4, wall.h);
-      const isGlass = wall.color === '#88ccff';
-      const wallMaterial = new THREE.MeshStandardMaterial({ 
-        color: wall.color || 0xdcdcdc,
-        transparent: isGlass,
-        opacity: isGlass ? 0.3 : 1,
-        roughness: isGlass ? 0.1 : 0.9,
-        metalness: isGlass ? 0.5 : 0
-      });
-      const wallMesh = new THREE.Mesh(wallGeometry, wallMaterial);
-      wallMesh.position.set(wall.x + wall.w / 2, 2, wall.z + wall.h / 2);
-      wallMesh.castShadow = !isGlass;
-      wallMesh.receiveShadow = true;
-      scene.add(wallMesh);
-      meshes.push(wallMesh);
-
-      // Add skirting board for solid walls
-      if (!isGlass && !(wall as any).isDoor) {
-        const skirtGeo = new THREE.BoxGeometry(wall.w + 0.02, 0.2, wall.h + 0.02);
-        const skirtMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
-        const skirt = new THREE.Mesh(skirtGeo, skirtMat);
-        skirt.position.set(wall.x + wall.w / 2, 0.1, wall.z + wall.h / 2);
-        scene.add(skirt);
-        meshes.push(skirt);
-      }
-    });
-
-    // --- 3. Props ---
-    (mapData as any).props?.forEach((prop: any) => {
-      // Coordinate adjustment: placed by center
-      const posX = prop.x;
-      const posZ = prop.z;
-
-      // Handle Custom Procedural Objects
-      if (prop.type === 'pool-table') {
-        const poolTable = buildPoolTable(prop.w, prop.h);
-        poolTable.position.set(posX, 0, posZ);
-        if (prop.rot) poolTable.rotation.y = prop.rot;
-        scene.add(poolTable);
-        meshes.push(poolTable);
-        return;
-      }
-      if (prop.type === 'tv' || prop.type === 'premium-tv') {
-        const tv = buildTV(prop.w, prop.h, prop.type === 'premium-tv');
-        tv.position.set(posX, 0, posZ);
-        if (prop.rot) tv.rotation.y = prop.rot;
-        scene.add(tv);
-        meshes.push(tv);
-        return;
-      }
-      if (prop.type === 'ac-unit') {
-        const ac = buildACUnit(prop.w, prop.h);
-        ac.position.set(posX, 0, posZ);
-        if (prop.rot) ac.rotation.y = prop.rot;
-        scene.add(ac);
-        meshes.push(ac);
-        return;
-      }
-      if (prop.type === 'bean-bag') {
-        const geometry = new THREE.SphereGeometry(prop.w / 2, 16, 16);
-        const material = new THREE.MeshStandardMaterial({ color: prop.color || 0xff5555, roughness: 0.9 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(posX, prop.w / 2, posZ);
-        mesh.scale.set(1, 0.6, 1); // Flatten it
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        meshes.push(mesh);
-        return;
-      }
-      if (prop.type === 'bench') {
-        const geometry = new THREE.BoxGeometry(prop.w, 0.5, prop.h);
-        const material = new THREE.MeshStandardMaterial({ color: prop.color || 0x8b5a2b, roughness: 0.9 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(posX, 0.5, posZ);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        meshes.push(mesh);
-        return;
-      }
-      if (prop.type === 'table') {
-        const geometry = new THREE.BoxGeometry(prop.w, 0.1, prop.h);
-        const material = new THREE.MeshStandardMaterial({ color: prop.color || 0xffffff, roughness: 0.9 });
-        const mesh = new THREE.Mesh(geometry, material);
-        mesh.position.set(posX, 1, posZ);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        meshes.push(mesh);
+      {/* Props */}
+      {(mapData as any).props?.map((prop: any, i: number) => {
+        let bg = prop.color || '#fff';
+        let br = '4px';
+        let text = '';
+        let border = 'none';
         
-        // Leg
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1), material);
-        leg.position.set(posX, 0.5, posZ);
-        leg.castShadow = true;
-        scene.add(leg);
-        meshes.push(leg);
-        return;
-      }
+        if (prop.type === 'pool-table') { bg = '#1a8c27'; border = '6px solid #4a3018'; text = '🎱'; }
+        else if (prop.type === 'tree') { bg = '#228822'; br = '50%'; text = '🌳'; }
+        else if (prop.type === 'bean-bag') { bg = prop.color; br = '50%'; border = '2px solid rgba(0,0,0,0.2)'; }
+        else if (prop.type === 'desk' || prop.type === 'table' || prop.type === 'conference-table' || prop.type === 'premium-table') { bg = '#8b5a2b'; }
+        else if (prop.type === 'sofa') { bg = '#444'; br = '8px'; border = '2px solid #222'; }
+        else if (prop.type === 'chair') { bg = '#333'; br = '50%'; }
+        else if (prop.type === 'car') { bg = '#cc2222'; br = '8px'; text = '🚗'; }
+        else if (prop.type === 'tv' || prop.type === 'premium-tv') { bg = '#000'; text = '📺'; border = '2px solid #333'; }
+        else if (prop.type === 'ac-unit') { bg = '#eee'; border = '1px solid #ccc'; }
+        else if (prop.type === 'plant') { bg = '#11aa11'; br = '50%'; text = '🌿'; }
 
-      // Handle External GLTF Models
-      if (MODEL_URLS[prop.type]) {
-        loadModel(MODEL_URLS[prop.type]).then((model) => {
-          model.position.set(posX, 0, posZ);
-          
-          if (prop.type === 'car') {
-            model.scale.set(2.5, 2.5, 2.5);
-          } else if (prop.type === 'tree') {
-            model.scale.set(2, 2, 2);
-          } else if (prop.type === 'desk') {
-            model.scale.set(1.5, 1.5, 1.5);
-          } else if (prop.type === 'sofa') {
-             // Default sofa model rotation adjustment if needed
-             model.scale.set(1.5, 1.5, 1.5);
-          } else if (prop.type === 'chair') {
-             model.scale.set(1.2, 1.2, 1.2);
-          }
-          
-          if (prop.rot !== undefined) {
-            model.rotation.y = prop.rot;
-          }
-          
-          scene.add(model);
-          meshes.push(model);
-        }).catch(err => console.error(err));
-        return;
-      }
-    });
-
-    // --- 4. Lights ---
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-    scene.add(ambientLight);
-
-    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-    directionalLight.position.set(20, 50, -20);
-    directionalLight.castShadow = true;
-    directionalLight.shadow.camera.top = 40;
-    directionalLight.shadow.camera.bottom = -40;
-    directionalLight.shadow.camera.left = -40;
-    directionalLight.shadow.camera.right = 40;
-    directionalLight.shadow.bias = -0.0005;
-    directionalLight.shadow.mapSize.width = 2048;
-    directionalLight.shadow.mapSize.height = 2048;
-    scene.add(directionalLight);
-    meshes.push(ambientLight, directionalLight);
-
-    // Indoor Fill Lights
-    const loungeLight = new THREE.PointLight(0xffddaa, 0.5, 30);
-    loungeLight.position.set(-10, 4, 5);
-    scene.add(loungeLight);
-    meshes.push(loungeLight);
-
-    const confLight = new THREE.PointLight(0xaaddff, 0.5, 30);
-    confLight.position.set(17, 4, 13);
-    scene.add(confLight);
-    meshes.push(confLight);
-    
-    const privLight = new THREE.PointLight(0xffeedd, 0.5, 30);
-    privLight.position.set(17, 4, -2);
-    scene.add(privLight);
-    meshes.push(privLight);
-
-    return () => {
-      meshes.forEach((m) => {
-        scene.remove(m);
-        if ((m as THREE.Mesh).geometry) {
-          (m as THREE.Mesh).geometry.dispose();
-        }
-        if ((m as THREE.Mesh).material) {
-          ((m as THREE.Mesh).material as THREE.Material).dispose();
-        }
-      });
-    };
-  }, [scene, unlockedDoors]);
-
-  return null;
+        return (
+          <div key={`prop-${i}`} className="absolute flex items-center justify-center font-bold" style={{
+            left: (prop.x - prop.w/2) * TILE_SIZE,
+            top: (prop.z - prop.h/2) * TILE_SIZE,
+            width: prop.w * TILE_SIZE,
+            height: prop.h * TILE_SIZE,
+            backgroundColor: bg,
+            borderRadius: br,
+            border: border,
+            boxShadow: '2px 2px 8px rgba(0,0,0,0.4)',
+            zIndex: 5,
+            fontSize: `${Math.min(prop.w, prop.h) * TILE_SIZE * 0.6}px`,
+            transform: prop.rot ? `rotate(${prop.rot}rad)` : 'none'
+          }}>
+            {text}
+          </div>
+        )
+      })}
+    </>
+  );
 };

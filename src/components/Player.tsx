@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { VideoBox } from './VideoBox';
 import { useZones, Zone } from '../hooks/useZones';
+import { TILE_SIZE } from './World';
 
 interface PlayerProps {
   position: { x: number, y: number, z: number };
@@ -10,7 +11,6 @@ interface PlayerProps {
   isSmoking?: boolean;
 }
 
-// Shared AudioContext
 const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
 
 export const Player: React.FC<PlayerProps> = ({ 
@@ -108,23 +108,23 @@ export const Player: React.FC<PlayerProps> = ({
   }, [isLocal, position]);
 
   return (
-    <>
-      <mesh position={[position.x, 0.02, position.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[0.5, 32]} />
-        <meshBasicMaterial 
-          color={isLocal ? 0x00ff00 : 0x0000ff} 
-          transparent 
-          opacity={0.3} 
-        />
-      </mesh>
-
+    <div 
+      className="absolute flex flex-col items-center justify-center"
+      style={{
+        left: position.x * TILE_SIZE,
+        top: position.z * TILE_SIZE,
+        transform: 'translate(-50%, -50%)',
+        zIndex: 20,
+        transition: isLocal ? 'none' : 'left 0.1s linear, top 0.1s linear'
+      }}
+    >
       <VideoBox 
         stream={stream} 
-        position={position} 
         localZone={localZone}
+        remoteZone={remoteZone}
         isLocal={isLocal}
         isSmoking={isSmoking}
       />
-    </>
+    </div>
   );
 };
