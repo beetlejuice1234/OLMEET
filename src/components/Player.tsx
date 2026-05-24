@@ -1,14 +1,10 @@
 import React, { useEffect, useRef } from 'react';
-import * as THREE from 'three';
 import { VideoBox } from './VideoBox';
 import { useZones, Zone } from '../hooks/useZones';
 
 interface PlayerProps {
   position: { x: number, y: number, z: number };
-  name: string;
   isLocal?: boolean;
-  scene: THREE.Scene;
-  cssScene: THREE.Scene;
   stream: MediaStream | null;
   localZone?: Zone;
   isSmoking?: boolean;
@@ -20,13 +16,10 @@ const audioContext = new (window.AudioContext || (window as any).webkitAudioCont
 export const Player: React.FC<PlayerProps> = ({ 
   position, 
   isLocal, 
-  scene, 
-  cssScene, 
   stream,
   localZone,
   isSmoking
 }) => {
-  const meshRef = useRef<THREE.Mesh | null>(null);
   const pannerRef = useRef<PannerNode | null>(null);
   const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const gainRef = useRef<GainNode | null>(null);
@@ -38,7 +31,6 @@ export const Player: React.FC<PlayerProps> = ({
   useEffect(() => {
     if (isLocal || !stream) return;
 
-    // Resume context if it was suspended (browser policy)
     if (audioContext.state === 'suspended') {
       audioContext.resume();
     }
@@ -57,7 +49,6 @@ export const Player: React.FC<PlayerProps> = ({
 
     const source = audioContext.createMediaStreamSource(stream);
     
-    // Chain: Source -> Filter -> Gain -> Panner -> Destination
     source.connect(filter);
     filter.connect(gain);
     gain.connect(panner);
@@ -88,14 +79,11 @@ export const Player: React.FC<PlayerProps> = ({
       gainRef.current.gain.setTargetAtTime(1, audioContext.currentTime, 0.1);
       filterRef.current.frequency.setTargetAtTime(20000, audioContext.currentTime, 0.1);
     } else if (eitherInPrivate) {
-      // Mute if either is in a private room and they are not in the same room
       gainRef.current.gain.setTargetAtTime(0, audioContext.currentTime, 0.1);
     } else if (eitherInGlass) {
-      // Muffle if either is in a glass room and they are not in the same room
       gainRef.current.gain.setTargetAtTime(0.4, audioContext.currentTime, 0.1);
       filterRef.current.frequency.setTargetAtTime(800, audioContext.currentTime, 0.1);
     } else {
-      // Both in public zones but different ones (if that's possible) or one in public one in glass/private (handled above)
       gainRef.current.gain.setTargetAtTime(1, audioContext.currentTime, 0.1);
       filterRef.current.frequency.setTargetAtTime(20000, audioContext.currentTime, 0.1);
     }
@@ -119,41 +107,24 @@ export const Player: React.FC<PlayerProps> = ({
     }
   }, [isLocal, position]);
 
-  // Visual representation (floor shadow/indicator)
-  useEffect(() => {
-    const geometry = new THREE.CircleGeometry(0.5, 32);
-    const material = new THREE.MeshBasicMaterial({ 
-      color: isLocal ? 0x00ff00 : 0x0000ff,
-      transparent: true,
-      opacity: 0.3,
-      side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.rotation.x = -Math.PI / 2;
-    meshRef.current = mesh;
-    scene.add(mesh);
-
-    return () => {
-      scene.remove(mesh);
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [scene, isLocal]);
-
-  useEffect(() => {
-    if (meshRef.current) {
-      meshRef.current.position.set(position.x, 0.01, position.z);
-    }
-  }, [position]);
-
   return (
-    <VideoBox 
-      stream={stream} 
-      cssScene={cssScene} 
-      position={position} 
-      localZone={localZone}
-      isLocal={isLocal}
-      isSmoking={isSmoking}
-    />
+    <>
+      <mesh position={[position.x, 0.02, position.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.5, 32]} />
+        <meshBasicMaterial 
+          color={isLocal ? 0x00ff00 : 0x0000ff} 
+          transparent 
+          opacity={0.3} 
+        />
+      </mesh>
+
+      <VideoBox 
+        stream={stream} 
+        position={position} 
+        localZone={localZone}
+        isLocal={isLocal}
+        isSmoking={isSmoking}
+      />
+    </>
   );
 };
