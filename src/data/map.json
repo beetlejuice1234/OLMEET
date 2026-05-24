@@ -1,0 +1,15 @@
+{
+  "width": 20,
+  "height": 20,
+  "walls": [
+    {"x": 10, "z": 0, "w": 1, "h": 20},
+    {"x": 0, "z": 10, "w": 10, "h": 1},
+    {"x": 11, "z": 10, "w": 9, "h": 1}
+  ],
+  "zones": [
+    {"id": "lounge", "type": "public", "x": 0, "z": 0, "w": 10, "h": 10},
+    {"id": "meeting-room-1", "type": "glass", "x": 11, "z": 0, "w": 9, "h": 10},
+    {"id": "private-office-1", "type": "private", "x": 0, "z": 11, "w": 10, "h": 9},
+    {"id": "open-space", "type": "public", "x": 11, "z": 11, "w": 9, "h": 9}
+  ]
+}

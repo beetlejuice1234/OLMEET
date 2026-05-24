@@ -6,6 +6,7 @@ import { useMovement } from '../hooks/useMovement';
 import { useMediaStream } from '../hooks/useMediaStream';
 import { usePeer } from '../hooks/usePeer';
 import { Player } from './Player';
+import { Map } from './Map';
 
 export const World: React.FC = () => {
   const { containerRef, scene, cssScene } = useThree();
@@ -26,27 +27,9 @@ export const World: React.FC = () => {
     emitMove(localPosition);
   }, [localPosition, emitMove]);
 
-  useEffect(() => {
-    const grid = new THREE.GridHelper(40, 40, 0x888888, 0x444444);
-    const geometry = new THREE.PlaneGeometry(40, 40);
-    const material = new THREE.MeshBasicMaterial({ color: 0x222222, side: THREE.DoubleSide });
-    const plane = new THREE.Mesh(geometry, material);
-    plane.rotation.x = Math.PI / 2;
-    plane.position.y = -0.01;
-    
-    scene.add(grid);
-    scene.add(plane);
-
-    return () => {
-      scene.remove(grid);
-      scene.remove(plane);
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [scene]);
-
   return (
     <div ref={containerRef} className="w-full h-screen bg-black overflow-hidden">
+      <Map scene={scene} />
       <Player 
         scene={scene} 
         cssScene={cssScene}
