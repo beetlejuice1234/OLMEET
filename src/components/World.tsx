@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import * as THREE from 'three';
 import { useThree } from '../hooks/useThree';
 import { useSocket } from '../hooks/useSocket';
 import { useMovement } from '../hooks/useMovement';

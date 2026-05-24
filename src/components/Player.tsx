@@ -19,7 +19,6 @@ const audioContext = new (window.AudioContext || (window as any).webkitAudioCont
 
 export const Player: React.FC<PlayerProps> = ({ 
   position, 
-  name, 
   isLocal, 
   scene, 
   cssScene, 
