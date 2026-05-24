@@ -35,7 +35,7 @@ export const useSocket = (roomId: string, name: string, onPlayerJoined?: (id: st
     return () => {
       socket.disconnect();
     };
-  }, [roomId, name]);
+  }, [roomId, name, onPlayerJoined]);
 
   const emitMove = (position: { x: number, y: number, z: number }) => {
     socketRef.current?.emit('move', { position });

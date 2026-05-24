@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Peer, { MediaConnection } from 'peerjs';
 
 export const usePeer = (socketId: string | undefined, localStream: MediaStream | null) => {
@@ -35,7 +35,7 @@ export const usePeer = (socketId: string | undefined, localStream: MediaStream |
     };
   }, [socketId, localStream]);
 
-  const callPeer = (peerId: string) => {
+  const callPeer = useCallback((peerId: string) => {
     if (!peer || !localStream || peerId === peer.id) return;
 
     const call = peer.call(peerId, localStream);
@@ -46,7 +46,8 @@ export const usePeer = (socketId: string | undefined, localStream: MediaStream |
       }));
     });
     callsRef.current[peerId] = call;
-  };
+  }, [peer, localStream]);
 
   return { peer, remoteStreams, callPeer };
 };
+
