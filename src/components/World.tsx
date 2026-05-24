@@ -3,12 +3,24 @@ import * as THREE from 'three';
 import { useThree } from '../hooks/useThree';
 import { useSocket } from '../hooks/useSocket';
 import { useMovement } from '../hooks/useMovement';
+import { useMediaStream } from '../hooks/useMediaStream';
+import { usePeer } from '../hooks/usePeer';
 import { Player } from './Player';
 
 export const World: React.FC = () => {
   const { containerRef, scene } = useThree();
   const localPosition = useMovement();
-  const { players, emitMove } = useSocket('default-room', 'Player-' + Math.floor(Math.random() * 1000));
+  const { stream: localStream } = useMediaStream();
+  
+  const { players, emitMove, socketId } = useSocket(
+    'default-room', 
+    'Player-' + Math.floor(Math.random() * 1000),
+    (newPlayerId) => {
+      callPeer(newPlayerId);
+    }
+  );
+
+  const { remoteStreams, callPeer } = usePeer(socketId, localStream);
 
   useEffect(() => {
     emitMove(localPosition);

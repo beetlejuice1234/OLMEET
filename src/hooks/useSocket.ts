@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, Socket } from 'socket.io-client';
 
-export const useSocket = (roomId: string, name: string) => {
+export const useSocket = (roomId: string, name: string, onPlayerJoined?: (id: string) => void) => {
   const socketRef = useRef<Socket | null>(null);
   const [players, setPlayers] = useState<any[]>([]);
+  const [socketId, setSocketId] = useState<string>();
 
   useEffect(() => {
     const socket = io('http://localhost:3001');
     socketRef.current = socket;
 
-    socket.emit('join', { roomId, name, position: { x: 0, y: 0, z: 0 } });
+    socket.on('connect', () => {
+      setSocketId(socket.id);
+      socket.emit('join', { roomId, name, position: { x: 0, y: 0, z: 0 } });
+    });
 
     socket.on('currentPlayers', (serverPlayers) => {
       setPlayers(serverPlayers);
@@ -17,6 +21,7 @@ export const useSocket = (roomId: string, name: string) => {
 
     socket.on('playerJoined', (newPlayer) => {
       setPlayers((prev) => [...prev, newPlayer]);
+      onPlayerJoined?.(newPlayer.id);
     });
 
     socket.on('playerMoved', (data) => {
@@ -36,5 +41,5 @@ export const useSocket = (roomId: string, name: string) => {
     socketRef.current?.emit('move', { position });
   };
 
-  return { players, emitMove };
+  return { players, emitMove, socketId };
 };
