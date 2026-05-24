@@ -1,15 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
+import { useZones, Zone } from '../hooks/useZones';
 
 interface VideoBoxProps {
   stream: MediaStream | null;
   cssScene: THREE.Scene;
   position: { x: number, y: number, z: number };
+  localZone?: Zone;
 }
 
-export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position }) => {
+export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position, localZone }) => {
   const cssObjectRef = useRef<CSS3DObject | null>(null);
+  const remoteZone = useZones(position);
 
   useEffect(() => {
     const container = document.createElement('div');
@@ -101,6 +104,34 @@ export const VideoBox: React.FC<VideoBoxProps> = ({ stream, cssScene, position }
       video.srcObject = stream;
     }
   }, [stream]);
+
+  // Handle Zone-based Visual Isolation
+  useEffect(() => {
+    if (!cssObjectRef.current) return;
+    const video = cssObjectRef.current.element.querySelector('video');
+    if (!video) return;
+
+    const inSameZone = localZone?.id === remoteZone?.id;
+    const eitherInPrivate = localZone?.type === 'private' || remoteZone?.type === 'private';
+    const eitherInGlass = localZone?.type === 'glass' || remoteZone?.type === 'glass';
+
+    if (inSameZone) {
+      video.style.filter = 'none';
+      cssObjectRef.current.element.style.opacity = '1';
+      cssObjectRef.current.element.style.visibility = 'visible';
+    } else if (eitherInPrivate) {
+      cssObjectRef.current.element.style.opacity = '0';
+      cssObjectRef.current.element.style.visibility = 'hidden';
+    } else if (eitherInGlass) {
+      video.style.filter = 'blur(10px)';
+      cssObjectRef.current.element.style.opacity = '0.8';
+      cssObjectRef.current.element.style.visibility = 'visible';
+    } else {
+      video.style.filter = 'none';
+      cssObjectRef.current.element.style.opacity = '1';
+      cssObjectRef.current.element.style.visibility = 'visible';
+    }
+  }, [localZone, remoteZone]);
 
   return null;
 };

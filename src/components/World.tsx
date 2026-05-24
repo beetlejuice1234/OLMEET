@@ -5,6 +5,7 @@ import { useSocket } from '../hooks/useSocket';
 import { useMovement } from '../hooks/useMovement';
 import { useMediaStream } from '../hooks/useMediaStream';
 import { usePeer } from '../hooks/usePeer';
+import { useZones } from '../hooks/useZones';
 import { Player } from './Player';
 import { Map } from './Map';
 
@@ -12,6 +13,7 @@ export const World: React.FC = () => {
   const { containerRef, scene, cssScene } = useThree();
   const localPosition = useMovement();
   const { stream: localStream } = useMediaStream();
+  const localZone = useZones(localPosition);
   
   const { players, emitMove, socketId } = useSocket(
     'default-room', 
@@ -46,6 +48,7 @@ export const World: React.FC = () => {
           position={p.position} 
           name={p.name} 
           stream={remoteStreams[p.id] || null}
+          localZone={localZone}
         />
       ))}
     </div>
