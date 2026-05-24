@@ -8,7 +8,7 @@ import { usePeer } from '../hooks/usePeer';
 import { Player } from './Player';
 
 export const World: React.FC = () => {
-  const { containerRef, scene } = useThree();
+  const { containerRef, scene, cssScene } = useThree();
   const localPosition = useMovement();
   const { stream: localStream } = useMediaStream();
   
@@ -24,7 +24,7 @@ export const World: React.FC = () => {
 
   useEffect(() => {
     emitMove(localPosition);
-  }, [localPosition]);
+  }, [localPosition, emitMove]);
 
   useEffect(() => {
     const grid = new THREE.GridHelper(40, 40, 0x888888, 0x444444);
@@ -46,10 +46,24 @@ export const World: React.FC = () => {
   }, [scene]);
 
   return (
-    <div ref={containerRef} className="w-full h-screen bg-black">
-      <Player scene={scene} position={localPosition} name="Me" isLocal />
+    <div ref={containerRef} className="w-full h-screen bg-black overflow-hidden">
+      <Player 
+        scene={scene} 
+        cssScene={cssScene}
+        position={localPosition} 
+        name="Me" 
+        isLocal 
+        stream={localStream}
+      />
       {players.map((p) => (
-        <Player key={p.id} scene={scene} position={p.position} name={p.name} />
+        <Player 
+          key={p.id} 
+          scene={scene} 
+          cssScene={cssScene}
+          position={p.position} 
+          name={p.name} 
+          stream={remoteStreams[p.id] || null}
+        />
       ))}
     </div>
   );
