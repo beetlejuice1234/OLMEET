@@ -1,0 +1,40 @@
+import { useEffect, useRef, useState } from 'react';
+import { io, Socket } from 'socket.io-client';
+
+export const useSocket = (roomId: string, name: string) => {
+  const socketRef = useRef<Socket | null>(null);
+  const [players, setPlayers] = useState<any[]>([]);
+
+  useEffect(() => {
+    const socket = io('http://localhost:3001');
+    socketRef.current = socket;
+
+    socket.emit('join', { roomId, name, position: { x: 0, y: 0, z: 0 } });
+
+    socket.on('currentPlayers', (serverPlayers) => {
+      setPlayers(serverPlayers);
+    });
+
+    socket.on('playerJoined', (newPlayer) => {
+      setPlayers((prev) => [...prev, newPlayer]);
+    });
+
+    socket.on('playerMoved', (data) => {
+      setPlayers((prev) => prev.map(p => p.id === data.id ? { ...p, position: data.position } : p));
+    });
+
+    socket.on('playerLeft', (id) => {
+      setPlayers((prev) => prev.filter(p => p.id !== id));
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, [roomId, name]);
+
+  const emitMove = (position: { x: number, y: number, z: number }) => {
+    socketRef.current?.emit('move', { position });
+  };
+
+  return { players, emitMove };
+};
