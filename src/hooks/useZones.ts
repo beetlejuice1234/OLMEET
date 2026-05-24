@@ -3,7 +3,8 @@ import mapData from '../data/map.json';
 
 export interface Zone {
   id: string;
-  type: 'public' | 'glass' | 'private';
+  type: 'public' | 'glass' | 'private' | 'interaction';
+  action?: string;
   x: number;
   z: number;
   w: number;

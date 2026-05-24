@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import * as THREE from 'three';
 import { CSS3DRenderer } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 
@@ -6,19 +6,22 @@ export const useThree = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<THREE.Scene>(new THREE.Scene());
   const cssSceneRef = useRef<THREE.Scene>(new THREE.Scene());
+  
+  const camera = useMemo(() => {
+    const aspect = window.innerWidth / window.innerHeight;
+    const d = 15; // Zoomed in a bit more
+    const cam = new THREE.OrthographicCamera(-d * aspect, d * aspect, d, -d, 1, 1000);
+    cam.position.set(20, 20, 20);
+    cam.lookAt(0, 0, 0);
+    return cam;
+  }, []);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     const width = window.innerWidth;
     const height = window.innerHeight;
-    const aspect = width / height;
-    const d = 20;
-
-    // Isometric Camera
-    const camera = new THREE.OrthographicCamera(-d * aspect, d * aspect, d, -d, 1, 1000);
-    camera.position.set(20, 20, 20);
-    camera.lookAt(0, 0, 0);
+    const d = 15;
 
     // WebGL Renderer (for floor/walls)
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -34,12 +37,13 @@ export const useThree = () => {
     cssRenderer.domElement.style.pointerEvents = 'none';
     containerRef.current.appendChild(cssRenderer.domElement);
 
+    let requestRef: number;
     const animate = () => {
-      requestAnimationFrame(animate);
+      requestRef = requestAnimationFrame(animate);
       renderer.render(sceneRef.current, camera);
       cssRenderer.render(cssSceneRef.current, camera);
     };
-    animate();
+    requestRef = requestAnimationFrame(animate);
 
     const handleResize = () => {
       const w = window.innerWidth;
@@ -57,10 +61,13 @@ export const useThree = () => {
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      cancelAnimationFrame(requestRef);
+      renderer.dispose();
       containerRef.current?.removeChild(renderer.domElement);
       containerRef.current?.removeChild(cssRenderer.domElement);
     };
-  }, []);
+  }, [camera]);
 
-  return { containerRef, scene: sceneRef.current, cssScene: cssSceneRef.current };
+  return { containerRef, scene: sceneRef.current, cssScene: cssSceneRef.current, camera };
 };
+
