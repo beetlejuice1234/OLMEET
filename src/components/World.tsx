@@ -9,6 +9,7 @@ import { useZones } from '../hooks/useZones';
 import { Player } from './Player';
 import { Map } from './Map';
 import { InteractionPrompt } from './InteractionPrompt';
+import { PoolGameModal } from './PoolGameModal';
 
 export const World: React.FC = () => {
   const { containerRef, scene, cssScene } = useThree();
@@ -26,6 +27,7 @@ export const World: React.FC = () => {
 
   const { remoteStreams, callPeer } = usePeer(socketId, localStream);
   const [isSmoking, setIsSmoking] = useState(false);
+  const [isPoolModalOpen, setIsPoolModalOpen] = useState(false);
 
   useEffect(() => {
     emitMove(localPosition);
@@ -33,12 +35,16 @@ export const World: React.FC = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'e' && localZone?.action === 'smoke') {
-        setIsSmoking(prev => {
-          const newState = !prev;
-          emitSmoke(newState);
-          return newState;
-        });
+      if (e.key.toLowerCase() === 'e') {
+        if (localZone?.action === 'smoke') {
+          setIsSmoking(prev => {
+            const newState = !prev;
+            emitSmoke(newState);
+            return newState;
+          });
+        } else if (localZone?.action === 'pool') {
+          setIsPoolModalOpen(true);
+        }
       }
     };
 
@@ -81,6 +87,13 @@ export const World: React.FC = () => {
       {localZone?.action === 'smoke' && (
         <InteractionPrompt action="toggle smoke" keyBind="E" />
       )}
+      {localZone?.action === 'pool' && !isPoolModalOpen && (
+        <InteractionPrompt action="play pool" keyBind="E" />
+      )}
+      <PoolGameModal 
+        isOpen={isPoolModalOpen} 
+        onClose={() => setIsPoolModalOpen(false)} 
+      />
     </div>
   );
 };

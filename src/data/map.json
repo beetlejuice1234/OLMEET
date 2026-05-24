@@ -11,6 +11,7 @@
     {"id": "meeting-room-1", "type": "glass", "x": 11, "z": 0, "w": 9, "h": 10},
     {"id": "private-office-1", "type": "private", "x": 0, "z": 11, "w": 10, "h": 9},
     {"id": "open-space", "type": "public", "x": 11, "z": 11, "w": 9, "h": 9},
-    {"id": "smoking-area", "type": "interaction", "action": "smoke", "x": -5, "z": -5, "w": 5, "h": 5}
+    {"id": "smoking-area", "type": "interaction", "action": "smoke", "x": -5, "z": -5, "w": 5, "h": 5},
+    {"id": "pool-table", "type": "interaction", "action": "pool", "x": 0, "z": 5, "w": 5, "h": 5}
   ]
 }
